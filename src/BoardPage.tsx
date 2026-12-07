@@ -11,6 +11,7 @@ import { Icon, Popover, formatValue, isEmpty, showError, useRefreshOnFocus } fro
 import { TaskModal } from './TaskModal'
 import { ColumnEditor, ColumnsSettings, DeleteColumnModal } from './ColumnsSettings'
 import { FieldsSettings } from './FieldsSettings'
+import { Dashboard } from './Dashboard'
 
 type Items = Record<string, string[]>
 
@@ -150,6 +151,7 @@ export function BoardPage({ projectId, onBack }: { projectId: string; onBack: ()
 
       <DndContext sensors={sensors} collisionDetection={closestCorners}
         onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+        <div className="board-main">
         <div className="board">
           {columns.map((col, i) => (
             <BoardColumn key={col.id} column={col} ids={items[col.id] ?? []} taskById={taskById}
@@ -161,6 +163,8 @@ export function BoardPage({ projectId, onBack }: { projectId: string; onBack: ()
               onDelete={() => setModal({ kind: 'deleteColumn', column: col })} />
           ))}
           <button className="add-column" onClick={addColumn}>{Icon.plus}<span>Добавить колонку</span></button>
+        </div>
+        <Dashboard columns={columns} tasks={tasks} />
         </div>
         <DragOverlay>
           {activeTask && <TaskCard task={activeTask} cardFields={cardFields} overlay />}
