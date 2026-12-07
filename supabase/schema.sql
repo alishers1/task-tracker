@@ -59,3 +59,9 @@ begin
     execute format('create policy "authenticated full access" on public.%I for all to authenticated using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- Права для вошедших пользователей (в новых проектах Supabase не выдаются автоматически)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete
+  on public.projects, public.board_columns, public.task_fields, public.tasks
+  to authenticated;
