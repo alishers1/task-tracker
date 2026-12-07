@@ -25,6 +25,10 @@ export const Icon = {
   logout: svg(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>),
   search: svg(<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>, 16),
   chart: svg(<><path d="M3 3v18h18" /><path d="M7 16v-3" /><path d="M12 16V8" /><path d="M17 16v-6" /></>, 16),
+  sun: svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41M17.66 6.34l1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41" /></>),
+  moon: svg(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />),
+  send: svg(<><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>),
+  clock: svg(<><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>, 14),
   folder: svg(<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />, 28),
 }
 
@@ -166,4 +170,42 @@ export function plural(n: number, one: string, few: string, many: string) {
   if (m10 === 1 && m100 !== 11) return one
   if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few
   return many
+}
+
+/* ---------- Тема ---------- */
+export type Theme = 'light' | 'dark'
+const THEME_KEY = 'task-tracker-theme'
+export function useTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'))
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191d25' : '#2563eb')
+  }, [theme])
+  const toggle = () => setTheme((t) => {
+    const next = t === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem(THEME_KEY, next) } catch { /* ignore */ }
+    return next
+  })
+  return [theme, toggle]
+}
+
+/* ---------- Даты ---------- */
+const pad = (n: number) => String(n).padStart(2, '0')
+/** ISO → значение для <input type="datetime-local"> в местном времени */
+export function toLocalInput(iso: string) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+export function fromLocalInput(v: string) { return new Date(v).toISOString() }
+export function formatDeadline(iso: string) {
+  const d = new Date(iso)
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+    + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+}
+/** 'overdue' — просрочено, 'soon' — меньше суток, '' — обычный */
+export function deadlineState(iso: string | null, done: boolean): '' | 'overdue' | 'soon' {
+  if (!iso || done) return ''
+  const left = new Date(iso).getTime() - Date.now()
+  return left < 0 ? 'overdue' : left < 86400000 ? 'soon' : ''
 }

@@ -33,6 +33,10 @@ export function ColumnEditor({ column, onPatch, compact }: { column: Column; onP
         <input type="number" min={1} placeholder="нет" value={limit} onChange={(e) => setLimit(e.target.value)} onBlur={saveLimit}
           onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()} />
       </label>
+      <label className="check-row done-row">
+        <input type="checkbox" checked={column.is_done} onChange={(e) => onPatch({ is_done: e.target.checked })} />
+        <span>Финальный статус <span className="muted small">— задачи закрыты, напоминания не приходят</span></span>
+      </label>
       <div className="field colors-field">
         <span>Цвет</span>
         <div className="colors">

@@ -56,7 +56,7 @@ export function Dashboard({ columns, tasks }: { columns: Column[]; tasks: Task[]
     })
   }
 
-  const { rows, total, max } = useMemo(() => {
+  const { rows, total, overdue, max } = useMemo(() => {
     const [f, t] = range(preset, from, to)
     const counts: Record<string, number> = {}
     let total = 0
@@ -68,7 +68,10 @@ export function Dashboard({ columns, tasks }: { columns: Column[]; tasks: Task[]
       total++
     }
     const rows = columns.map((c) => ({ column: c, count: counts[c.id] ?? 0 }))
-    return { rows, total, max: Math.max(1, ...rows.map((r) => r.count)) }
+    const doneIds = new Set(columns.filter((c) => c.is_done).map((c) => c.id))
+    const now = Date.now()
+    const overdue = tasks.filter((x) => x.deadline && !doneIds.has(x.column_id) && new Date(x.deadline).getTime() < now).length
+    return { rows, total, overdue, max: Math.max(1, ...rows.map((r) => r.count)) }
   }, [columns, tasks, preset, from, to])
 
   if (!open) {
@@ -107,6 +110,9 @@ export function Dashboard({ columns, tasks }: { columns: Column[]; tasks: Task[]
         <span className="muted">{plural(total, 'задача', 'задачи', 'задач')} за период</span>
       </div>
 
+      {overdue > 0 && (
+        <div className="dash-overdue">{Icon.clock}Просрочено сейчас: <b>{overdue}</b></div>
+      )}
       <div className="dash-rows">
         {rows.map(({ column, count }) => (
           <div key={column.id} className="dash-row">

@@ -7,7 +7,7 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities'
 import { api } from './api'
 import type { Column, Field, Project, Task } from './types'
-import { Icon, Popover, formatValue, isEmpty, showError, useRefreshOnFocus } from './ui'
+import { Icon, Popover, deadlineState, formatDeadline, formatValue, isEmpty, showError, toast, useRefreshOnFocus } from './ui'
 import { TaskModal } from './TaskModal'
 import { ColumnEditor, ColumnsSettings, DeleteColumnModal } from './ColumnsSettings'
 import { FieldsSettings } from './FieldsSettings'
@@ -22,8 +22,11 @@ function group(columns: Column[], tasks: Task[]): Items {
   return items
 }
 
-export function BoardPage({ projectId, onBack }: { projectId: string; onBack: () => void }) {
+export function BoardPage({ projectId, taskId, telegramReady, onBack }: {
+  projectId: string; taskId: string | null; telegramReady: boolean; onBack: () => void
+}) {
   const [project, setProject] = useState<Project | null | undefined>(undefined)
+  const [loaded, setLoaded] = useState(false)
   const [columns, setColumns] = useState<Column[]>([])
   const [fields, setFields] = useState<Field[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
@@ -39,13 +42,32 @@ export function BoardPage({ projectId, onBack }: { projectId: string; onBack: ()
     try {
       const [p, c, f, t] = await Promise.all([
         api.project(projectId), api.columns(projectId), api.fields(projectId), api.tasks(projectId)])
-      setProject(p); setColumns(c); setFields(f); setTasks(t)
+      setProject(p); setColumns(c); setFields(f); setTasks(t); setLoaded(true)
     } catch (e) { showError(e) }
   }, [projectId])
   useEffect(() => { load() }, [load])
   useRefreshOnFocus(useCallback(() => { if (!activeId && !modal) load() }, [activeId, modal, load]))
 
   useEffect(() => { if (!activeId) setItems(group(columns, tasks)) }, [columns, tasks, activeId])
+
+  // Открытая задача хранится в адресе (#/p/<проект>/t/<задача>) — на неё ведёт ссылка из Telegram
+  const projectHash = '#/p/' + projectId
+  const openTask = (t: Task) => { location.hash = projectHash + '/t/' + t.id }
+  useEffect(() => {
+    if (!loaded) return
+    if (taskId) {
+      const t = tasks.find((x) => x.id === taskId)
+      if (t) setModal((m) => (m?.kind === 'task' && m.task?.id === t.id ? m : { kind: 'task', task: t, columnId: t.column_id }))
+      else { toast('Задача не найдена — возможно, её удалили', true); history.replaceState(null, '', projectHash) }
+    } else {
+      setModal((m) => (m?.kind === 'task' && m.task ? null : m))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId, loaded])
+  const closeModal = () => {
+    if (modal?.kind === 'task' && modal.task) location.hash = projectHash
+    setModal(null)
+  }
 
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
   const q = search.trim().toLowerCase()
@@ -158,7 +180,7 @@ export function BoardPage({ projectId, onBack }: { projectId: string; onBack: ()
               isFirst={i === 0} isLast={i === columns.length - 1}
               cardFields={cardFields} dragDisabled={!!q} visible={matchesSearch}
               onAddTask={() => setModal({ kind: 'task', task: null, columnId: col.id })}
-              onOpenTask={(t) => setModal({ kind: 'task', task: t, columnId: t.column_id })}
+              onOpenTask={openTask}
               onPatch={(p) => patchColumn(col.id, p)} onMove={(d) => moveColumn(col.id, d)}
               onDelete={() => setModal({ kind: 'deleteColumn', column: col })} />
           ))}
@@ -167,19 +189,19 @@ export function BoardPage({ projectId, onBack }: { projectId: string; onBack: ()
         <Dashboard columns={columns} tasks={tasks} />
         </div>
         <DragOverlay>
-          {activeTask && <TaskCard task={activeTask} cardFields={cardFields} overlay />}
+          {activeTask && <TaskCard task={activeTask} cardFields={cardFields} done={columns.find((c) => c.id === activeTask.column_id)?.is_done} overlay />}
         </DragOverlay>
       </DndContext>
 
       {modal?.kind === 'task' && (
-        <TaskModal projectId={projectId} task={modal.task} columnId={modal.columnId}
-          columns={columns} fields={fields}
+        <TaskModal key={modal.task?.id ?? 'new'} projectId={projectId} task={modal.task} columnId={modal.columnId}
+          columns={columns} fields={fields} telegramReady={telegramReady}
           onFieldsChanged={setFields}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           onSaved={(t, deleted) => {
             setTasks((ts) => deleted ? ts.filter((x) => x.id !== t.id)
               : ts.some((x) => x.id === t.id) ? ts.map((x) => (x.id === t.id ? t : x)) : [...ts, t])
-            setModal(null)
+            closeModal()
           }} />
       )}
       {modal?.kind === 'columns' && (
@@ -241,7 +263,7 @@ function BoardColumn({ column, ids, taskById, cardFields, dragDisabled, visible,
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="column-body" ref={setNodeRef}>
           {shown.map((t) => (
-            <SortableTask key={t.id} task={t} cardFields={cardFields} disabled={dragDisabled} onOpen={() => onOpenTask(t)} />
+            <SortableTask key={t.id} task={t} cardFields={cardFields} done={column.is_done} disabled={dragDisabled} onOpen={() => onOpenTask(t)} />
           ))}
           {ids.length === 0 && <div className="column-empty">Перетащите задачу сюда</div>}
         </div>
@@ -251,23 +273,29 @@ function BoardColumn({ column, ids, taskById, cardFields, dragDisabled, visible,
   )
 }
 
-function SortableTask({ task, cardFields, disabled, onOpen }: { task: Task; cardFields: Field[]; disabled: boolean; onOpen: () => void }) {
+function SortableTask({ task, cardFields, done, disabled, onOpen }: { task: Task; cardFields: Field[]; done: boolean; disabled: boolean; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, disabled })
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
       className={isDragging ? 'dragging' : ''} {...attributes} {...listeners}>
-      <TaskCard task={task} cardFields={cardFields} onOpen={onOpen} />
+      <TaskCard task={task} cardFields={cardFields} done={done} onOpen={onOpen} />
     </div>
   )
 }
 
-function TaskCard({ task, cardFields, onOpen, overlay }: { task: Task; cardFields: Field[]; onOpen?: () => void; overlay?: boolean }) {
+function TaskCard({ task, cardFields, done, onOpen, overlay }: { task: Task; cardFields: Field[]; done?: boolean; onOpen?: () => void; overlay?: boolean }) {
+  const dl = deadlineState(task.deadline, !!done)
   const chips = cardFields
     .map((f) => ({ f, v: task.field_values[f.id] }))
     .filter(({ v }) => !isEmpty(v))
   return (
     <div className={'card' + (overlay ? ' overlay' : '')} onClick={onOpen}>
-      <div className="card-title">{task.title}</div>
+      <div className={'card-title' + (done ? ' done' : '')}>{task.title}</div>
+      {task.deadline && (
+        <div className={'deadline-chip ' + dl} title={dl === 'overdue' ? 'Просрочено' : 'Дедлайн'}>
+          {Icon.clock}{formatDeadline(task.deadline)}{dl === 'overdue' && ' · просрочено'}
+        </div>
+      )}
       {chips.length > 0 && (
         <div className="card-fields">
           {chips.map(({ f, v }) => (
