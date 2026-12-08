@@ -1,4 +1,4 @@
-import { db, uid } from './store'
+import { db, isCloud, supabase, uid } from './store'
 import type { Column, Field, Project, Task, TelegramSettings } from './types'
 
 const byPos = <T extends { position: number }>(a: T[]) => a.sort((x, y) => x.position - y.position)
@@ -153,4 +153,42 @@ export const telegramApi = {
   },
   send: (token: string, chatId: string, text: string) =>
     tg(token, 'sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+}
+
+/* ---------- Изображения в описаниях ---------- */
+const IMAGE_BUCKET = 'task-images'
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const urlCache = new Map<string, { url: string; until: number }>()
+
+export const images = {
+  /**
+   * Загрузить картинку. В облаке — в закрытое хранилище Supabase (возвращает path),
+   * в демо-режиме — встраивается в текст как data URL (возвращает src).
+   */
+  async upload(file: File): Promise<{ path: string | null; src: string | null }> {
+    if (!isCloud) {
+      const src = await new Promise<string>((res, rej) => {
+        const r = new FileReader()
+        r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error)
+        r.readAsDataURL(file)
+      })
+      return { path: null, src }
+    }
+    const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '')
+    const d = new Date()
+    const path = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}/${uid()}.${ext}`
+    const { error } = await supabase!.storage.from(IMAGE_BUCKET)
+      .upload(path, file, { contentType: file.type, cacheControl: '31536000' })
+    if (error) throw error
+    return { path, src: null }
+  },
+  /** Временная ссылка на картинку из закрытого хранилища (кэшируется на ~50 минут) */
+  async url(path: string): Promise<string> {
+    const hit = urlCache.get(path)
+    if (hit && hit.until > Date.now()) return hit.url
+    const { data, error } = await supabase!.storage.from(IMAGE_BUCKET).createSignedUrl(path, 3600)
+    if (error) throw error
+    urlCache.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 })
+    return data.signedUrl
+  },
 }

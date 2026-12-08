@@ -5,8 +5,9 @@ import { FieldInput, Icon, Modal, formatDeadline, fromLocalInput, isEmpty, showE
 
 const FULL_KEY = 'task-tracker-task-fullscreen'
 import { NewFieldForm } from './FieldsSettings'
+import { uploadsInProgress, waitForUploads } from './ImageNode'
 
-type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
+type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error' | 'uploading'
 const AUTOSAVE_MS = 600
 
 const sameTime = (a: string | null, b: string | null) =>
@@ -108,7 +109,7 @@ export function TaskModal({ projectId, task, columnId, columns, fields, telegram
   useEffect(() => () => { if (timer.current) persist() }, [persist])
 
   // Не дать закрыть вкладку, пока изменения не записаны
-  const unsaved = status === 'pending' || status === 'saving' || status === 'error'
+  const unsaved = status === 'pending' || status === 'saving' || status === 'error' || status === 'uploading'
   useEffect(() => {
     if (!unsaved) return
     const h = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -120,6 +121,11 @@ export function TaskModal({ projectId, task, columnId, columns, fields, telegram
   const close = useCallback(async () => {
     if (closing.current) return
     closing.current = true
+    if (uploadsInProgress()) {
+      setStatus('uploading')
+      await waitForUploads()
+      await new Promise((r) => setTimeout(r, 80)) // дать редактору записать путь к картинке
+    }
     await persist()
     const d = draftRef.current
     const hasContent = Object.values(d.values).some((v) => !isEmpty(v)) || d.deadline
@@ -146,7 +152,9 @@ export function TaskModal({ projectId, task, columnId, columns, fields, telegram
     try { await queue.current; await api.deleteTask(cur.id); onDeleted(cur) } catch (e) { showError(e) }
   }
 
-  const statusView = status === 'saving' || status === 'pending'
+  const statusView = status === 'uploading'
+    ? <span className="save-status">{Icon.spinner}Загрузка изображения…</span>
+    : status === 'saving' || status === 'pending'
     ? <span className="save-status">{Icon.spinner}Сохранение…</span>
     : status === 'error'
       ? <button className="save-status error" onClick={() => persist()}>Не сохранено · повторить</button>

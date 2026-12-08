@@ -9,6 +9,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { Placeholder } from '@tiptap/extensions'
 import { PluginKey } from '@tiptap/pm/state'
 import Suggestion, { exitSuggestion } from '@tiptap/suggestion'
+import { ImageNode, insertImages, pickImages } from './ImageNode'
 
 /* ---------- Команды меню «/» ---------- */
 export interface SlashCommand {
@@ -35,6 +36,14 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     icon: ico(<path d="M3 12h18" />),
     run: (editor, range) => editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
   },
+  {
+    id: 'image',
+    title: 'Изображение',
+    hint: 'Загрузить картинку с устройства',
+    keywords: ['изображение', 'картинка', 'скриншот', 'фото', 'image', 'img', 'picture'],
+    icon: ico(<><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></>),
+    run: (editor, range) => { editor.chain().focus().deleteRange(range).run(); pickImages(editor) },
+  },
 ]
 
 function filterCommands(query: string) {
@@ -45,7 +54,7 @@ function filterCommands(query: string) {
 }
 
 /* ---------- Преобразования текста ---------- */
-const looksLikeHtml = (s: string) => /^\s*<(p|h\d|ul|ol|hr|blockquote|pre|div)[\s>/]/i.test(s)
+const looksLikeHtml = (s: string) => /^\s*<(p|h\d|ul|ol|hr|blockquote|pre|div|img)[\s>/]/i.test(s)
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /** Старые значения были обычным текстом — переводим их в HTML с сохранением переносов строк */
@@ -62,6 +71,7 @@ export function htmlToText(value: unknown): string {
   const el = document.createElement('div')
   el.innerHTML = value
     .replace(/<hr[^>]*>/gi, '<p>—</p>')
+    .replace(/<img[^>]*>/gi, '<p>[изображение]</p>')
     .replace(/<\/(p|h\d|li|blockquote)>/gi, '</$1> ')
   return (el.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
@@ -76,7 +86,7 @@ type MenuState = {
 
 const slashKey = new PluginKey('slash-commands')
 
-export function RichText({ value, onChange, placeholder = 'Введите текст или «/» для команд' }: {
+export function RichText({ value, onChange, placeholder = 'Введите текст, «/» для команд, Ctrl+V — вставить скриншот' }: {
   value: unknown; onChange: (html: string) => void; placeholder?: string
 }) {
   const [menu, setMenu] = useState<MenuState | null>(null)
@@ -127,15 +137,37 @@ export function RichText({ value, onChange, placeholder = 'Введите тек
     },
   }), [])
 
+  const editorRef = useRef<Editor | null>(null)
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
       Placeholder.configure({ placeholder }),
+      ImageNode,
       slash,
     ],
+    editorProps: {
+      // Ctrl+V / «Вставить» из контекстного меню: картинки из буфера обмена загружаем
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files ?? [])]
+        if (!files.length || !editorRef.current) return false
+        const handled = insertImages(editorRef.current, files)
+        if (handled) event.preventDefault()
+        return handled
+      },
+      // перетаскивание файлов в описание
+      handleDrop: (view, event, _slice, moved) => {
+        const files = [...(event.dataTransfer?.files ?? [])]
+        if (moved || !files.length || !editorRef.current) return false
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+        const handled = insertImages(editorRef.current, files, pos)
+        if (handled) event.preventDefault()
+        return handled
+      },
+    },
     content: toHtml(value),
     onUpdate: ({ editor }) => onChangeRef.current(editor.isEmpty ? '' : editor.getHTML()),
   })
+  editorRef.current = editor
 
   return (
     <div className="rich-editor" onMouseDown={(e) => {
