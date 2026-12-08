@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Field } from './types'
+import { RichText, htmlToText } from './RichText'
 
 /* ---------- Иконки ---------- */
 const svg = (d: ReactNode, size = 18) => (
@@ -43,7 +44,8 @@ export function Modal({ title, onClose, children, footer, wide, full, headExtra 
   headExtra?: ReactNode
 }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // defaultPrevented — Esc уже обработан внутри (например, закрыто меню «/» в редакторе)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose()
     document.addEventListener('keydown', onKey)
     document.body.classList.add('no-scroll')
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('no-scroll') }
@@ -125,7 +127,7 @@ export function FieldInput({ field, value, onChange }: { field: Field; value: un
   const v = value ?? ''
   switch (field.type) {
     case 'textarea':
-      return <textarea rows={4} value={String(v)} onChange={(e) => onChange(e.target.value)} />
+      return <RichText value={value} onChange={onChange} />
     case 'number':
       return <input type="number" value={String(v)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} />
     case 'date':
@@ -165,7 +167,7 @@ export function formatValue(field: Field, v: unknown): string {
     case 'url':
       try { return new URL(String(v)).hostname } catch { return String(v) }
     case 'textarea': {
-      const s = String(v)
+      const s = htmlToText(v)
       return s.length > 80 ? s.slice(0, 80) + '…' : s
     }
     default: return String(v)

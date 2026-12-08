@@ -12,6 +12,7 @@ import { TaskModal } from './TaskModal'
 import { ColumnEditor, ColumnsSettings, DeleteColumnModal } from './ColumnsSettings'
 import { FieldsSettings } from './FieldsSettings'
 import { Dashboard } from './Dashboard'
+import { htmlToText } from './RichText'
 
 type Items = Record<string, string[]>
 
@@ -72,7 +73,7 @@ export function BoardPage({ projectId, taskId, telegramReady, onBack }: {
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
   const q = search.trim().toLowerCase()
   const matchesSearch = (t: Task) => !q || t.title.toLowerCase().includes(q) ||
-    Object.values(t.field_values).some((v) => typeof v === 'string' && v.toLowerCase().includes(q))
+    Object.values(t.field_values).some((v) => typeof v === 'string' && htmlToText(v).toLowerCase().includes(q))
 
   /* ---------- Drag & drop ---------- */
   const sensors = useSensors(

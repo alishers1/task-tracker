@@ -289,7 +289,7 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
 .task-side .deadline-box { margin-top: 2px; }
 .task-meta { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
 .save-hint { margin-right: 4px; }
-.field.long textarea { min-height: 120px; line-height: 1.55; }
+.field.long .rich-editor { min-height: 140px; }
 
 /* Во весь экран */
 .backdrop.full { padding: 0; }
@@ -313,10 +313,47 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
 .modal.full .task-side .deadline-box { background: var(--surface); }
 .modal.full .title-input { font-size: 22px; font-weight: 650; padding: 10px 12px; }
 .modal.full .field.long { flex: 1 0 auto; }
-.modal.full .field.long textarea { min-height: 220px; font-size: 15px; }
+.modal.full .field.long .rich-editor { min-height: 220px; font-size: 15px; padding: 12px 14px; }
 /* первое многострочное поле (обычно «Описание») занимает всё свободное место */
 .modal.full .task-main .field.long:first-of-type { display: flex; flex-direction: column; }
-.modal.full .task-main .field.long:first-of-type textarea { flex: 1; min-height: max(320px, 50dvh); }
+.modal.full .task-main .field.long:first-of-type .rich-editor { flex: 1; min-height: max(320px, 50dvh); }
+
+/* ---------- Редактор текста ---------- */
+.rich-editor {
+  display: flex; flex-direction: column; min-height: 120px; padding: 9px 12px; cursor: text;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); transition: border-color .15s, box-shadow .15s;
+}
+.rich-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rich-content { flex: 1; display: flex; flex-direction: column; }
+.rich-content .ProseMirror { flex: 1; outline: none; line-height: 1.6; word-break: break-word; }
+.ProseMirror > * { margin: 0 0 6px; }
+.ProseMirror > *:last-child { margin-bottom: 0; }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder); float: left; height: 0; color: var(--dim); pointer-events: none;
+}
+.ProseMirror hr { border: none; border-top: 2px solid var(--dim); margin: 14px 0; cursor: pointer; }
+.ProseMirror hr.ProseMirror-selectednode { border-top-color: var(--accent); }
+.ProseMirror ul, .ProseMirror ol { padding-left: 22px; }
+.ProseMirror h1, .ProseMirror h2, .ProseMirror h3 { margin: 12px 0 6px; line-height: 1.3; }
+.ProseMirror h1 { font-size: 22px; } .ProseMirror h2 { font-size: 18px; } .ProseMirror h3 { font-size: 16px; }
+.ProseMirror blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--text-2); }
+.ProseMirror code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); }
+.ProseMirror pre { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); overflow-x: auto; }
+.ProseMirror pre code { padding: 0; background: none; }
+.ProseMirror a { color: var(--accent); }
+.slash-menu {
+  position: fixed; z-index: 70; width: 280px; max-height: 320px; overflow-y: auto; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+  animation: pop .1s;
+}
+.slash-title { padding: 4px 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.slash-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: none; border-radius: 8px; background: transparent; text-align: left; }
+.slash-item.active { background: var(--accent-soft); }
+.slash-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); }
+.slash-item.active .slash-icon { color: var(--accent); border-color: var(--accent); }
+.slash-text { display: flex; flex-direction: column; min-width: 0; }
+.slash-text b { font-size: 14px; font-weight: 600; }
+.slash-text span { font-size: 12px; color: var(--muted); }
 
 /* ---------- Модальные окна ---------- */
 .backdrop {
@@ -408,7 +445,7 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
   .modal.full .task-main { overflow: visible; padding: 14px 12px 4px; }
   .modal.full .task-side { overflow: visible; padding: 12px 12px 20px; border-left: none; border-top: 1px solid var(--border); }
   .modal.full .title-input { font-size: 18px; }
-  .modal.full .task-main .field.long:first-of-type textarea { min-height: 45dvh; }
+  .modal.full .task-main .field.long:first-of-type .rich-editor { min-height: 45dvh; }
   .save-hint { display: none; }
   .backdrop { padding: 10px; align-items: end; }
   .grid2 { grid-template-columns: 1fr; }
