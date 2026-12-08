@@ -284,6 +284,40 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
 .chat-list { margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
 .chat-list input[type='radio'] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 
+/* ---------- Карточка задачи ---------- */
+.task-layout { display: block; }
+.task-side .deadline-box { margin-top: 2px; }
+.task-meta { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
+.save-hint { margin-right: 4px; }
+.field.long textarea { min-height: 120px; line-height: 1.55; }
+
+/* Во весь экран */
+.backdrop.full { padding: 0; }
+.backdrop.full .modal.full {
+  max-width: none; width: 100%; height: 100dvh; max-height: none; border-radius: 0;
+  animation: fade .12s;
+}
+.modal.full .modal-head { padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.modal.full .modal-body { flex: 1; padding: 0; overflow: hidden; display: flex; }
+.modal.full .modal-foot { padding: 12px 24px; }
+.modal.full .task-layout {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px;
+}
+.modal.full .task-main {
+  overflow-y: auto; padding: 24px 32px 32px; display: flex; flex-direction: column;
+}
+.modal.full .task-main > * { width: 100%; max-width: 980px; margin-left: auto; margin-right: auto; }
+.modal.full .task-side {
+  overflow-y: auto; padding: 20px 20px 28px; border-left: 1px solid var(--border); background: var(--surface-3);
+}
+.modal.full .task-side .deadline-box { background: var(--surface); }
+.modal.full .title-input { font-size: 22px; font-weight: 650; padding: 10px 12px; }
+.modal.full .field.long { flex: 1 0 auto; }
+.modal.full .field.long textarea { min-height: 220px; font-size: 15px; }
+/* первое многострочное поле (обычно «Описание») занимает всё свободное место */
+.modal.full .task-main .field.long:first-of-type { display: flex; flex-direction: column; }
+.modal.full .task-main .field.long:first-of-type textarea { flex: 1; min-height: max(320px, 50dvh); }
+
 /* ---------- Модальные окна ---------- */
 .backdrop {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
@@ -294,7 +328,7 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
   background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); animation: pop .15s;
 }
 .modal.wide { max-width: 640px; }
-.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 8px; }
+.modal-head { display: flex; align-items: center; gap: 6px; padding: 16px 18px 8px; }
 .modal-body { padding: 8px 18px 18px; overflow-y: auto; }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); }
 @keyframes fade { from { opacity: 0; } }
@@ -368,6 +402,14 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent);
   .add-column { flex-basis: 70vw; scroll-snap-align: start; }
   .popover { position: fixed !important; top: auto !important; left: 10px !important; right: 10px; bottom: 10px; width: auto !important; max-height: 75dvh; overflow-y: auto; }
   .modal { max-height: calc(100dvh - 20px); }
+  .modal.full .modal-head, .modal.full .modal-foot { padding: 10px 12px; }
+  .modal.full .modal-body { overflow-y: auto; display: block; }
+  .modal.full .task-layout { display: block; }
+  .modal.full .task-main { overflow: visible; padding: 14px 12px 4px; }
+  .modal.full .task-side { overflow: visible; padding: 12px 12px 20px; border-left: none; border-top: 1px solid var(--border); }
+  .modal.full .title-input { font-size: 18px; }
+  .modal.full .task-main .field.long:first-of-type textarea { min-height: 45dvh; }
+  .save-hint { display: none; }
   .backdrop { padding: 10px; align-items: end; }
   .grid2 { grid-template-columns: 1fr; }
   .column-editor.compact { grid-template-columns: 1fr; }

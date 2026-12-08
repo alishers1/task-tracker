@@ -29,12 +29,18 @@ export const Icon = {
   moon: svg(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />),
   send: svg(<><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>),
   clock: svg(<><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>, 14),
+  expand: svg(<><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></>),
+  shrink: svg(<><path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" /></>),
   folder: svg(<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />, 28),
 }
 
 /* ---------- Модальное окно ---------- */
-export function Modal({ title, onClose, children, footer, wide }: {
+export function Modal({ title, onClose, children, footer, wide, full, headExtra }: {
   title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean
+  /** Во весь экран */
+  full?: boolean
+  /** Дополнительные кнопки в заголовке (слева от «закрыть») */
+  headExtra?: ReactNode
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -43,11 +49,13 @@ export function Modal({ title, onClose, children, footer, wide }: {
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('no-scroll') }
   }, [onClose])
   return (
-    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title}>
+    <div className={'backdrop' + (full ? ' full' : '')} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={'modal' + (wide ? ' wide' : '') + (full ? ' full' : '')} role="dialog" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Закрыть">{Icon.close}</button>
+          <span className="grow" />
+          {headExtra}
+          <button className="icon-btn" onClick={onClose} aria-label="Закрыть" title="Закрыть (Esc)">{Icon.close}</button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
