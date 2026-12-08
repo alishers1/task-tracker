@@ -32,6 +32,8 @@ export const Icon = {
   clock: svg(<><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>, 14),
   expand: svg(<><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></>),
   shrink: svg(<><path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" /></>),
+  check: svg(<path d="M20 6 9 17l-5-5" />, 14),
+  spinner: <svg className="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56" /></svg>,
   folder: svg(<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />, 28),
 }
 
@@ -44,8 +46,8 @@ export function Modal({ title, onClose, children, footer, wide, full, headExtra 
   headExtra?: ReactNode
 }) {
   useEffect(() => {
-    // defaultPrevented — Esc уже обработан внутри (например, закрыто меню «/» в редакторе)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose()
+    // slashHandled — этим Esc закрыли меню «/» в редакторе, окно не закрываем
+    const onKey = (e: KeyboardEvent & { slashHandled?: boolean }) => e.key === 'Escape' && !e.slashHandled && onClose()
     document.addEventListener('keydown', onKey)
     document.body.classList.add('no-scroll')
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('no-scroll') }

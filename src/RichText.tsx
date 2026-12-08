@@ -114,6 +114,8 @@ export function RichText({ value, onChange, placeholder = 'Введите тек
               return true
             }
             if (event.key === 'Escape') {
+              // помечаем, чтобы карточка задачи не закрылась этим же нажатием
+              ;(event as KeyboardEvent & { slashHandled?: boolean }).slashHandled = true
               exitSuggestion(view, slashKey)
               setMenu(null)
               return true

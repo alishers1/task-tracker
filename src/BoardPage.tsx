@@ -199,11 +199,8 @@ export function BoardPage({ projectId, taskId, telegramReady, onBack }: {
           columns={columns} fields={fields} telegramReady={telegramReady}
           onFieldsChanged={setFields}
           onClose={closeModal}
-          onSaved={(t, deleted) => {
-            setTasks((ts) => deleted ? ts.filter((x) => x.id !== t.id)
-              : ts.some((x) => x.id === t.id) ? ts.map((x) => (x.id === t.id ? t : x)) : [...ts, t])
-            closeModal()
-          }} />
+          onChange={(t) => setTasks((ts) => ts.some((x) => x.id === t.id) ? ts.map((x) => (x.id === t.id ? t : x)) : [...ts, t])}
+          onDeleted={(t) => { setTasks((ts) => ts.filter((x) => x.id !== t.id)); closeModal() }} />
       )}
       {modal?.kind === 'columns' && (
         <ColumnsSettings projectId={projectId} columns={columns} tasks={tasks}
